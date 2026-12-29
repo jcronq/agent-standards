@@ -5,7 +5,7 @@ the way it does, in files that can be opened, changed and passed on.
 
 | Standard | What it is | Status |
 |---|---|---|
-| [aivox](aivox/README.md) | A voice in one file, the way a font is a typeface in one file | Draft 0.1 |
+| [aivox](aivox/README.md) | A voice in one file, the way a font is a typeface in one file | Draft 0.2 |
 
 ## Principles
 
@@ -14,6 +14,8 @@ the way it does, in files that can be opened, changed and passed on.
 - **Data only.** Nothing in a file is ever run.
 - **What is missing is left out.** A program works with what a file has and never
   makes up the rest.
+- **Keep the original.** Models come and go. What a thing can be made from again is in the
+  file, next to what today's programs need.
 - **Say where it came from.** Every recording names its source and its licence.
 
 ## Status

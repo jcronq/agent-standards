@@ -34,7 +34,8 @@ class Aivox(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
         self.voice = json.loads((EXAMPLE / "voice.json").read_text("utf-8"))
-        self.files = {s["file"]: (EXAMPLE / s["file"]).read_bytes() for s in self.voice["sounds"]}
+        parts = [*self.voice["references"], *self.voice["sounds"]]
+        self.files = {s["file"]: (EXAMPLE / s["file"]).read_bytes() for s in parts}
 
     def wrong(self, *extra: tuple[str, bytes], mimetype: bytes = aivox.MIMETYPE, first: bool = True) -> list[str]:
         path = self.dir / "t.aivox"
@@ -94,8 +95,10 @@ class Aivox(unittest.TestCase):
             return aivox.problems({**self.voice, **change}, aivox.SCHEMA)
 
         self.assertEqual(with_(**{"x-own": 1, "unknown": 2}), [])
-        self.assertTrue(with_(aivox="0.2"))
-        self.assertTrue(with_(speech=[]))
+        self.assertTrue(with_(aivox="0.1"))
+        self.assertTrue(with_(references=[]))
+        self.assertTrue(with_(references=[{"file": "a.wav", "language": "en"}]))
+        self.assertEqual(with_(speech=[]), [])
         self.assertTrue(with_(speech=[{"engine": "kokoro", "speed": 0}]))
         self.assertTrue(with_(speech=[{"engine": "kokoro", "speed": True}]))
         self.assertTrue(with_(speech=[{"engine": "kokoro", "sha256": "0" * 64}]))
@@ -117,7 +120,18 @@ class Aivox(unittest.TestCase):
 
     def test_source_has_to_be_there(self) -> None:
         self.voice["sources"] = {}
-        self.assertEqual(len(self.wrong()), 3)
+        self.assertEqual(len(self.wrong()), len(self.files))
+
+    def test_references_and_originals(self) -> None:
+        first = self.voice["references"][0]["file"]
+        self.files[first] = wav(6, rate=96000)
+        self.assertEqual(self.wrong(), [])
+        self.files[first] = wav(1, channels=2)
+        self.assertEqual(len(self.wrong()), 1)
+        self.files[first] = wav(1)
+        self.voice["sounds"][0]["original"] = "originals/a.wav"
+        self.assertEqual(self.wrong(), ["originals/a.wav: is missing"])
+        self.assertEqual(self.wrong(("originals/a.wav", wav(6))), [])
 
     def test_sha256(self) -> None:
         self.voice["speech"][0].update(file="speech/a.bin", sha256="0" * 64)

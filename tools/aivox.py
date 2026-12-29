@@ -21,8 +21,10 @@ from typing import Any
 
 MIMETYPE = b"application/x-aivox+zip"
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "aivox/voice.schema.json").read_text("utf-8"))
-MAX_ENTRIES, MAX_JSON, MAX_SOUND, MAX_ALL = 1000, 1 << 20, 10 << 20, 1 << 30
-MAX_SECONDS = 5
+MAX_ENTRIES, MAX_JSON, MAX_ALL = 1000, 1 << 20, 1 << 30
+#: bytes, seconds, bits, highest rate
+SOUND = (10 << 20, 5, (16,), 48000)
+RECORDING = (100 << 20, 300, (16, 24), 96000)
 
 
 class Invalid(Exception):
@@ -150,8 +152,9 @@ def read_folder(path: Path) -> dict[str, bytes]:
 
 # ---- the check
 
-def _sound(name: str, data: bytes) -> list[str]:
-    if len(data) > MAX_SOUND:
+def _audio(name: str, data: bytes, limits: tuple[int, int, tuple[int, ...], int]) -> list[str]:
+    size, seconds, bits, top = limits
+    if len(data) > size:
         return [f"{name}: too big"]
     if data[:4] == b"fLaC":
         return [] if name.lower().endswith(".flac") else [f"{name}: is FLAC, but isn't called .flac"]
@@ -159,12 +162,12 @@ def _sound(name: str, data: bytes) -> list[str]:
         with wave.open(io.BytesIO(data)) as w:
             rate, frames = w.getframerate(), w.getnframes()
             real = len(w.readframes(frames)) // (w.getsampwidth() * w.getnchannels())
-            if w.getsampwidth() != 2 or w.getnchannels() != 1 or not 16000 <= rate <= 48000:
-                return [f"{name}: must be 16-bit, mono, 16 to 48 kHz"]
+            if w.getsampwidth() * 8 not in bits or w.getnchannels() != 1 or not 16000 <= rate <= top:
+                return [f"{name}: must be {' or '.join(map(str, bits))} bit, mono, 16 to {top // 1000} kHz"]
     except (wave.Error, EOFError, ZeroDivisionError):
         return [f"{name}: not a PCM WAV or FLAC file"]
-    if real != frames or not 0 < frames <= MAX_SECONDS * rate:
-        return [f"{name}: is empty, cut off, or longer than {MAX_SECONDS} seconds"]
+    if real != frames or not 0 < frames <= seconds * rate:
+        return [f"{name}: is empty, cut off, or longer than {seconds} seconds"]
     return []
 
 
@@ -185,7 +188,7 @@ def check(path: Path) -> tuple[list[str], list[str]]:
         return wrong, []
     notes: list[str] = []
     named = {"voice.json", "mimetype"}
-    for s in voice["speech"]:
+    for s in voice.get("speech", []):
         if "file" in s:
             named.add(s["file"])
             if s["file"] not in files:
@@ -193,9 +196,13 @@ def check(path: Path) -> tuple[list[str], list[str]]:
             elif "sha256" in s and hashlib.sha256(files[s["file"]]).hexdigest() != s["sha256"]:
                 wrong.append(f"{s['file']}: isn't the file sha256 stands for")
     sources = voice.get("sources", {})
-    for s in voice.get("sounds", []):
-        named.add(s["file"])
-        wrong += _sound(s["file"], files[s["file"]]) if s["file"] in files else [f"{s['file']}: is missing"]
+    sounds = voice.get("sounds", [])
+    audio = [(s["file"], RECORDING) for s in voice["references"]]
+    audio += [(s["file"], SOUND) for s in sounds] + [(s["original"], RECORDING) for s in sounds if "original" in s]
+    for name, limits in audio:
+        named.add(name)
+        wrong += _audio(name, files[name], limits) if name in files else [f"{name}: is missing"]
+    for s in [*voice["references"], *sounds]:
         if "source" not in s:
             notes.append(f"{s['file']}: names no source")
         elif s["source"] not in sources:
@@ -210,7 +217,8 @@ def pack(folder: Path, out: Path) -> None:
         raise Invalid("\n".join(wrong))
     files = read_folder(folder)
     voice = json.loads(files["voice.json"])
-    named = [x["file"] for x in [*voice["speech"], *voice.get("sounds", [])] if "file" in x]
+    parts = [x for key in ("references", "speech", "sounds") for x in voice.get(key, [])]
+    named = [x[key] for x in parts for key in ("file", "original") if key in x]
     with zipfile.ZipFile(out, "w") as z:
         for name in ["mimetype", "voice.json", *sorted(set(named))]:
             entry = zipfile.ZipInfo(name)  # a fixed date, so the same voice gives the same file

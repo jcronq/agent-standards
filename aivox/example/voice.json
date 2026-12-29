@@ -1,13 +1,29 @@
 {
-  "aivox": "0.1",
+  "aivox": "0.2",
   "id": "org.example.sample",
   "name": "Sample",
   "version": "1.0.0",
   "languages": [
     "en-US"
   ],
-  "license": "MIT",
-  "description": "A starting point. The sounds are plain tones that stand in for recordings.",
+  "license": "Apache-2.0 AND MIT",
+  "description": "A starting point. The references are spoken by an open speech model. The sounds are plain tones that stand in for recordings.",
+  "references": [
+    {
+      "file": "references/plain-1.wav",
+      "transcript": "The harbor was quiet that morning. Four boats lay side by side, and a man in a yellow coat was mending a net while his dog slept in the sun.",
+      "language": "en-US",
+      "style": "plain",
+      "source": "kokoro"
+    },
+    {
+      "file": "references/lively-1.wav",
+      "transcript": "Oh, you made it! I was just about to give up on you. Come in, sit down, and tell me everything. Did the train really leave without you?",
+      "language": "en-US",
+      "style": "lively",
+      "source": "kokoro"
+    }
+  ],
   "speech": [
     {
       "engine": "kokoro",
@@ -44,6 +60,11 @@
     "tones": {
       "title": "Tones made for this example",
       "license": "MIT"
+    },
+    "kokoro": {
+      "title": "Spoken by the speech model Kokoro 82M, voice af_heart",
+      "license": "Apache-2.0",
+      "url": "https://huggingface.co/hexgrad/Kokoro-82M"
     }
   }
 }
