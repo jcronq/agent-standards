@@ -1,5 +1,5 @@
 {
-  "aivox": "0.3",
+  "aivox": "0.4",
   "id": "org.example.sample",
   "name": "Sample",
   "version": "1.0.0",
@@ -8,6 +8,12 @@
   ],
   "license": "Apache-2.0 AND MIT",
   "description": "A starting point. The references are spoken by an open speech model. The sounds are plain tones that stand in for recordings.",
+  "gender": "female",
+  "pitch": "high",
+  "preview": {
+    "audio": "preview/hello.wav",
+    "transcript": "Hello, this is my voice. Is it the one you were looking for? Take your time."
+  },
   "references": [
     {
       "file": "references/plain-1.wav",

@@ -1,6 +1,7 @@
 # aivox: a voice in one file
 
-**Version 0.3, draft.** File extension `.aivox`.
+**Version 0.4, draft.** File extension `.aivox`. How to list voices so that others can find
+them: [catalogs](catalog.md).
 
 An aivox file defines how an agent sounds: its voice and how fast it talks, how it says
 certain words, and the small sounds between the words ("mm-hm", "oh", a breath). A program
@@ -28,6 +29,9 @@ An aivox file is a ZIP archive:
 sample.aivox
 ├── mimetype          application/x-aivox+zip
 ├── voice.json        what the voice is
+├── preview/          a short sample to choose by, and its picture
+│   ├── hello.wav
+│   └── hello.png
 ├── references/       recordings of the voice
 │   └── plain-1.wav
 ├── sounds/           the small sounds
@@ -52,12 +56,20 @@ is worked on. The `mimetype` file MAY be missing there.
 
 ```json
 {
-  "aivox": "0.3",
+  "aivox": "0.4",
   "id": "org.example.sample",
   "name": "Sample",
   "version": "1.0.0",
   "languages": ["en-US"],
   "license": "CC-BY-4.0",
+  "gender": "female",
+  "pitch": "medium",
+  "tags": ["warm", "calm"],
+  "preview": {
+    "audio": "preview/hello.wav",
+    "transcript": "Hello, this is my voice. Is it the one you were looking for? Take your time.",
+    "image": "preview/hello.png"
+  },
   "references": [
     {"file": "references/plain-1.wav", "transcript": "The harbor was quiet that morning.",
      "language": "en-US", "style": "plain", "source": "recording"}
@@ -91,12 +103,57 @@ is worked on. The `mimetype` file MAY be missing there.
 | `references` | required | what the voice is, see 3 |
 | `speech` | optional | shortcuts to today's engines, see 4 |
 | `description`, `authors`, `url` | optional | for people |
+| `gender`, `pitch`, `tags` | optional | to choose by, see below |
+| `preview` | SHOULD be there | to listen before choosing, see below |
 | `person` | see 7 | if it is the voice of a real person |
 | `pronunciations` | optional | see 5 |
 | `sounds` | optional | see 6 |
 | `sources` | optional | where recordings come from, see 6 |
 
 A player MUST ignore fields it doesn't know. Private fields start with `x-`.
+
+**To choose by.** How the voice sounds, as its maker hears it:
+
+- `gender`: `female`, `male` or `neutral`.
+- `pitch`: `low`, `medium` or `high`, among all voices, not among those of one gender.
+- `tags`: up to ten plain words such as `warm`, `dry`, `bright`, `calm`, `whispering`.
+  In English, so that voices from several makers can be searched together.
+
+The accent is part of the language tag: `en-GB`, `en-IN`, `en-scotland`.
+
+**Preview.** What somebody hears first, and usually all they hear before they choose.
+
+| Field | | |
+|---|---|---|
+| `audio` | required | path of a short sample, spoken by this voice |
+| `transcript` | required | exactly what is said |
+| `image` | optional | path of a picture of `audio` |
+
+`audio` has the format of a reference, but lasts at most 15 seconds, and SHOULD last 4 to 8.
+It SHOULD be spoken without effects, at the voice's normal speed.
+
+All voices SHOULD say the same words, or they can't be compared. Suggested texts:
+
+| | |
+|---|---|
+| English | Hello, this is my voice. Is it the one you were looking for? Take your time. |
+| German | Hallo, das ist meine Stimme. Ist es die, die du gesucht hast? Lass dir Zeit. |
+| French | Bonjour, voici ma voix. Est-ce celle que vous cherchiez ? Prenez votre temps. |
+| Spanish | Hola, esta es mi voz. ¿Es la que estabas buscando? Tómate tu tiempo. |
+| Italian | Ciao, questa è la mia voce. È quella che cercavi? Prenditi il tuo tempo. |
+| Portuguese | Olá, esta é a minha voz. É a que você estava procurando? Não tenha pressa. |
+
+In other languages: the same in translation, in the first of `languages`.
+
+`image` is a PNG, at most 1 MB and 2 million pixels. It shows a spectrogram: time from left
+to right, low to high from bottom to top, the louder the brighter, with a line for the melody.
+Pictures can only be compared if they are drawn alike, so they SHOULD be 640 by 224 pixels
+for 8 seconds (what is longer is cut), 60 to 7680 Hz with every octave equally high, and -90
+to -30 dB from dark to bright, where 0 dB is the loudest tone the file can hold.
+`aivox.py pack` draws one if it is missing.
+
+The picture is only for looking at. If it and the recording differ, the recording counts,
+and a voice MUST NOT be made from the picture.
 
 ## 3. References
 
@@ -247,8 +304,8 @@ A voice file may come from a stranger. A player:
   agent. `name` and `description` are for people to read.
 - MUST refuse a file that breaks the rules about paths in 1.
 - MUST limit what it unpacks, counting the bytes it really reads, not the sizes the archive
-  claims. Suggested: 1,000 entries, 1 MB for `voice.json`, 10 MB for a sound, 100 MB for a
-  reference or an original, 1 GB in all.
+  claims. Suggested: 1,000 entries, 1 MB for `voice.json` and for a picture, 10 MB for a
+  sound or a preview, 100 MB for a reference or an original, 1 GB in all.
 - MUST NOT fetch anything from the addresses in it without asking.
 
 ## 9. Versions
@@ -256,12 +313,14 @@ A voice file may come from a stranger. A player:
 Until 1.0, a player checks for the exact version. From 1.0 on, a new minor version only
 adds things, and a player reads every file with the major version it knows.
 
-## Check a file
+## The tool
 
 ```bash
-python tools/aivox.py check sample.aivox     # or the unpacked folder
-python tools/aivox.py pack folder sample.aivox
+python3 tools/aivox.py pack sample           # makes sample.aivox out of the folder
+python3 tools/aivox.py check sample.aivox    # or the folder, or a catalog
 ```
+
+To make a catalog, and to get a voice from one: see [catalogs](catalog.md).
 
 It needs Python 3.10 and nothing else. [example/](example/voice.json) is a small voice to
 start from. Its references are spoken by an open speech model, its sounds are plain tones that
@@ -271,12 +330,15 @@ stand in for recordings.
 
 - How to tell whether two files, or a voice made anew, sound like the same person.
 - A registry of engine names, or is a habit enough?
-- Signing a file, so that one can tell who made it.
+- Signing a file, so that one can tell who made it. An `id` is no proof.
+- Licences that want their text passed on with the file: there is no place for it yet.
 - Emotions and styles of speech: engines differ too much so far.
 - A registered media type in place of `application/x-aivox+zip`.
 
 ## Changes
 
+- **0.4** (2026-12-29): [catalogs](catalog.md). `preview`, `gender`, `pitch` and `tags`, to
+  choose a voice by.
 - **0.3** (2026-12-29): every `speech` entry names the exact model it works with.
 - **0.2** (2026-12-29): `references`, required: a voice can be made from its file. `original`
   for sounds. `speech` is optional now.
