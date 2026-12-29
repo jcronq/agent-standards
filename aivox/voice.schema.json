@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "aivox voice.json 0.1",
+  "type": "object",
+  "required": ["aivox", "id", "name", "version", "languages", "license", "speech"],
+  "properties": {
+    "aivox": {"const": "0.1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$", "maxLength": 200},
+    "name": {"$ref": "#/$defs/line"},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"},
+    "languages": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/language"}},
+    "license": {"$ref": "#/$defs/line"},
+    "description": {"type": "string", "maxLength": 5000},
+    "authors": {"type": "array", "items": {"$ref": "#/$defs/line"}},
+    "url": {"$ref": "#/$defs/url"},
+    "person": {
+      "type": "object",
+      "required": ["name", "consent"],
+      "properties": {"name": {"$ref": "#/$defs/line"}, "consent": {"type": "string", "minLength": 1, "maxLength": 5000}}
+    },
+    "speech": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["engine"],
+        "properties": {
+          "engine": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+          "model": {"$ref": "#/$defs/line"},
+          "voice": {"$ref": "#/$defs/line"},
+          "speed": {"type": "number", "exclusiveMinimum": 0, "maximum": 4},
+          "file": {"$ref": "#/$defs/path"},
+          "transcript": {"type": "string", "maxLength": 5000},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "settings": {"type": "object"}
+        },
+        "dependentRequired": {"sha256": ["file"], "transcript": ["file"]}
+      }
+    },
+    "pronunciations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "anyOf": [{"required": ["say"]}, {"required": ["ipa"]}],
+        "properties": {
+          "text": {"$ref": "#/$defs/line"},
+          "say": {"$ref": "#/$defs/line"},
+          "ipa": {"$ref": "#/$defs/line"},
+          "language": {"$ref": "#/$defs/language"},
+          "case": {"type": "boolean"}
+        }
+      }
+    },
+    "sounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "kind"],
+        "properties": {
+          "file": {"$ref": "#/$defs/path"},
+          "kind": {
+            "anyOf": [
+              {"enum": ["mm-hm", "mm", "hm", "oh", "oh.surprised", "oh.soft", "breath", "laugh"]},
+              {"type": "string", "pattern": "^x-[a-z0-9][a-z0-9.-]*$"}
+            ]
+          },
+          "language": {"$ref": "#/$defs/language"},
+          "gain_db": {"type": "number", "minimum": -60, "maximum": 20},
+          "source": {"type": "string"},
+          "changes": {"type": "string", "maxLength": 5000}
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title", "license"],
+        "properties": {
+          "title": {"$ref": "#/$defs/line"},
+          "license": {"$ref": "#/$defs/line"},
+          "url": {"$ref": "#/$defs/url"},
+          "attribution": {"type": "string", "maxLength": 5000}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "line": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "^[^\\r\\n]*$"},
+    "url": {"type": "string", "pattern": "^https?://", "maxLength": 2000},
+    "language": {"type": "string", "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$"},
+    "path": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^(?!\\.{1,2}(/|$))[^/\\\\:\\x00-\\x1f]+(/(?!\\.{1,2}(/|$))[^/\\\\:\\x00-\\x1f]+)*$"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "aivox": "0.1",
+  "id": "org.example.sample",
+  "name": "Sample",
+  "version": "1.0.0",
+  "languages": [
+    "en-US"
+  ],
+  "license": "MIT",
+  "description": "A starting point. The sounds are plain tones that stand in for recordings.",
+  "speech": [
+    {
+      "engine": "kokoro",
+      "model": "kokoro-v1.0",
+      "voice": "af_heart",
+      "speed": 1.0
+    }
+  ],
+  "pronunciations": [
+    {
+      "text": "GIF",
+      "say": "jif",
+      "ipa": "dʒɪf"
+    }
+  ],
+  "sounds": [
+    {
+      "file": "sounds/mm-hm-1.wav",
+      "kind": "mm-hm",
+      "source": "tones"
+    },
+    {
+      "file": "sounds/mm-hm-2.wav",
+      "kind": "mm-hm",
+      "source": "tones"
+    },
+    {
+      "file": "sounds/oh-1.wav",
+      "kind": "oh",
+      "source": "tones"
+    }
+  ],
+  "sources": {
+    "tones": {
+      "title": "Tones made for this example",
+      "license": "MIT"
+    }
+  }
+}
