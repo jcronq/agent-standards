@@ -193,7 +193,10 @@ def check(path: Path) -> tuple[list[str], list[str]]:
             named.add(s["file"])
             if s["file"] not in files:
                 wrong.append(f"{s['file']}: is missing")
-            elif "sha256" in s and hashlib.sha256(files[s["file"]]).hexdigest() != s["sha256"]:
+                continue
+            if "sha256" not in s["model"]:
+                notes.append(f"{s['file']}: better with the sha256 of the model it works with")
+            if "sha256" in s and hashlib.sha256(files[s["file"]]).hexdigest() != s["sha256"]:
                 wrong.append(f"{s['file']}: isn't the file sha256 stands for")
     sources = voice.get("sources", {})
     sounds = voice.get("sounds", [])

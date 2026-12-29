@@ -1,5 +1,5 @@
 {
-  "aivox": "0.2",
+  "aivox": "0.3",
   "id": "org.example.sample",
   "name": "Sample",
   "version": "1.0.0",
@@ -27,7 +27,11 @@
   "speech": [
     {
       "engine": "kokoro",
-      "model": "kokoro-v1.0",
+      "model": {
+        "name": "Kokoro-82M",
+        "version": "1.0",
+        "url": "https://huggingface.co/hexgrad/Kokoro-82M"
+      },
       "voice": "af_heart",
       "speed": 1.0
     }

@@ -1,6 +1,6 @@
 # aivox: a voice in one file
 
-**Version 0.2, draft.** File extension `.aivox`.
+**Version 0.3, draft.** File extension `.aivox`.
 
 An aivox file defines how an agent sounds: its voice and how fast it talks, how it says
 certain words, and the small sounds between the words ("mm-hm", "oh", a breath). A program
@@ -52,7 +52,7 @@ is worked on. The `mimetype` file MAY be missing there.
 
 ```json
 {
-  "aivox": "0.2",
+  "aivox": "0.3",
   "id": "org.example.sample",
   "name": "Sample",
   "version": "1.0.0",
@@ -63,7 +63,8 @@ is worked on. The `mimetype` file MAY be missing there.
      "language": "en-US", "style": "plain", "source": "recording"}
   ],
   "speech": [
-    {"engine": "kokoro", "model": "kokoro-v1.0", "voice": "af_heart", "speed": 1.0}
+    {"engine": "kokoro", "voice": "af_heart", "speed": 1.0,
+     "model": {"name": "Kokoro-82M", "version": "1.0", "url": "https://huggingface.co/hexgrad/Kokoro-82M"}}
   ],
   "pronunciations": [
     {"text": "GIF", "say": "jif", "ipa": "dʒɪf"}
@@ -135,12 +136,27 @@ voice.
 | Field | | |
 |---|---|---|
 | `engine` | required | lower-case name, for example `kokoro`, `piper` |
-| `model` | optional | the engine's model |
+| `model` | required | the model this entry works with, see below |
 | `voice` | optional | the engine's name for the voice |
 | `speed` | optional | 1.0 is the engine's normal speed; above 0, at most 4 |
 | `file` | optional | data in the container that the engine needs, for example a voice embedding |
 | `sha256` | optional | of `file` |
 | `settings` | optional | anything else, by the engine's own names |
+
+**The model.** A voice embedding, or the name of a ready-made voice, means something to one
+model only. In another one, or in another version of the same one, it is noise or somebody
+else. So every entry names its model:
+
+| Field | | |
+|---|---|---|
+| `name` | required | as its makers call it |
+| `version` | required | the exact version, or the revision if there are no versions |
+| `url` | optional | where to get it |
+| `sha256` | optional | of the model's main file; SHOULD be there if the entry has a `file` |
+
+A player MUST NOT use an entry with a model of another name or version, and if `sha256` is
+there, with another file. It goes on to the next entry. An entry that works with two
+versions is written twice; both may name the same `file`.
 
 A `file` MUST be plain data. Formats that can carry code, such as Python pickles, MUST NOT
 be used, and a player MUST NOT load them.
@@ -261,6 +277,7 @@ stand in for recordings.
 
 ## Changes
 
+- **0.3** (2026-12-29): every `speech` entry names the exact model it works with.
 - **0.2** (2026-12-29): `references`, required: a voice can be made from its file. `original`
   for sounds. `speech` is optional now.
 - **0.1** (2026-12-29): first draft.

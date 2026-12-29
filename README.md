@@ -5,7 +5,7 @@ the way it does, in files that can be opened, changed and passed on.
 
 | Standard | What it is | Status |
 |---|---|---|
-| [aivox](aivox/README.md) | A voice in one file, the way a font is a typeface in one file | Draft 0.2 |
+| [aivox](aivox/README.md) | A voice in one file, the way a font is a typeface in one file | Draft 0.3 |
 
 ## Principles
 

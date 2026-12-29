@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "aivox voice.json 0.2",
+  "title": "aivox voice.json 0.3",
   "type": "object",
   "required": ["aivox", "id", "name", "version", "languages", "license", "references"],
   "properties": {
-    "aivox": {"const": "0.2"},
+    "aivox": {"const": "0.3"},
     "id": {"type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$", "maxLength": 200},
     "name": {"$ref": "#/$defs/line"},
     "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"},
@@ -37,10 +37,19 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["engine"],
+        "required": ["engine", "model"],
         "properties": {
           "engine": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
-          "model": {"$ref": "#/$defs/line"},
+          "model": {
+            "type": "object",
+            "required": ["name", "version"],
+            "properties": {
+              "name": {"$ref": "#/$defs/line"},
+              "version": {"$ref": "#/$defs/line"},
+              "url": {"$ref": "#/$defs/url"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          },
           "voice": {"$ref": "#/$defs/line"},
           "speed": {"type": "number", "exclusiveMinimum": 0, "maximum": 4},
           "file": {"$ref": "#/$defs/path"},
