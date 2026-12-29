@@ -59,6 +59,7 @@
               "name": {"$ref": "#/$defs/line"},
               "version": {"$ref": "#/$defs/line"},
               "url": {"$ref": "#/$defs/url"},
+              "file": {"$ref": "#/$defs/line"},
               "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
             }
           },

@@ -209,11 +209,18 @@ else. So every entry names its model:
 | `name` | required | as its makers call it |
 | `version` | required | the exact version, or the revision if there are no versions |
 | `url` | optional | where to get it |
-| `sha256` | optional | of the model's main file; SHOULD be there if the entry has a `file` |
+| `file` | optional | name of the model's main file |
+| `sha256` | optional | of that file; SHOULD be there if the entry has a `file` of its own |
 
 A player MUST NOT use an entry with a model of another name or version, and if `sha256` is
-there, with another file. It goes on to the next entry. An entry that works with two
+there, with another file, except for conversions, see below. It goes on to the next entry. An entry that works with two
 versions is written twice; both may name the same `file`.
+
+Models are also passed on in other formats, or with rounded numbers (fp16, int8). Such a
+conversion is the same model: `name` and `version` are those of the original, and so SHOULD
+be `file` and `sha256`. A player that has a conversion MAY use the entry if it knows that it
+was made from the file `sha256` stands for. If an entry was tried with a certain conversion,
+that one can have an entry of its own.
 
 A `file` MUST be plain data. Formats that can carry code, such as Python pickles, MUST NOT
 be used, and a player MUST NOT load them.
@@ -338,7 +345,7 @@ stand in for recordings.
 ## Changes
 
 - **0.4** (2026-12-29): [catalogs](catalog.md). `preview`, `gender`, `pitch` and `tags`, to
-  choose a voice by.
+  choose a voice by. What a conversion of a model is, and `file` for its main file.
 - **0.3** (2026-12-29): every `speech` entry names the exact model it works with.
 - **0.2** (2026-12-29): `references`, required: a voice can be made from its file. `original`
   for sounds. `speech` is optional now.
