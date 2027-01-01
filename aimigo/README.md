@@ -156,6 +156,23 @@ Names and weights are in `avatar.json` for a reason. A program that doesn't know
 VRM data away when it saves, but it keeps the names of bones, morph targets and clips. So a GLB
 can go through such a program and back into the file.
 
+### A 3D body works without its maker's code
+
+However a body was made, simulated or sculpted, what comes out of it is in the file, in parts that
+Blender, Unity, Unreal and a web page know: bones, weights, morph targets, clips.
+
+- A body MUST NOT need a program of its own to look right at rest and in the movements that come with it.
+  What a simulation found out for a movement, such as folds or a shoulder that bulges, is baked into its
+  bones and morph targets.
+- Posed freely, a joint may need help. Helper bones SHOULD be driven by VRM's node constraints
+  (`VRMC_node_constraint`). In a plain GLB nothing drives them, so there the body SHOULD
+  also hold up with the helper bones at rest.
+- Morph targets that correct a joint SHOULD have names that say so, and MUST NOT be used as expressions. At
+  weight 0 the body only looks rougher, never broken.
+- Gravity, bounce and cloth in real time belong to the program that shows the body. VRM's springs are the
+  common way to ask for them.
+- Before a file is passed on, its bodies SHOULD be opened in two programs that don't come from the maker.
+
 ### Sprites
 
 ```json
@@ -373,6 +390,9 @@ are stand-ins: no image model was used. [show.html](show.html) is a plain web pa
 
 ## Open questions
 
+- Corrections for bent joints: a table in `avatar.json` that says which morph target belongs to which joint
+  at which angle. Neither glTF nor VRM has one. Blender calls it a driver, Unreal a Pose Driver, Unity needs
+  a script; one table could feed all three. It comes in once it has worked in at least two of them.
 - Clothes: several bodies, or parts that can be exchanged?
 - Should the strictest `use` be an error and not only a warning?
 - A mark for adult characters, so that a program can keep them out?
@@ -384,3 +404,4 @@ are stand-ins: no image model was used. [show.html](show.html) is a plain web pa
 ## Changes
 
 - **0.1** (2027-01-01): first draft, not published.
+  Later that day: a 3D body works without its maker's code (4).
