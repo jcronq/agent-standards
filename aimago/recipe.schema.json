@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "aimago recipe.json 0.1",
+  "type": "object",
+  "required": ["steps"],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "required": ["id", "makes"],
+        "anyOf": [{"required": ["model"]}, {"required": ["tool"]}],
+        "properties": {
+          "id": {"$ref": "#/$defs/body-id"},
+          "makes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}},
+          "from": {"type": "array", "items": {"$ref": "#/$defs/path"}},
+          "approved": {"type": "boolean"},
+          "tool": {"type": "string"},
+          "model": {
+            "type": "object",
+            "required": ["name", "version"],
+            "properties": {
+              "name": {"$ref": "#/$defs/line"},
+              "version": {"$ref": "#/$defs/line"},
+              "url": {"$ref": "#/$defs/url"},
+              "file": {"$ref": "#/$defs/line"},
+              "sha256": {"$ref": "#/$defs/sha256"}
+            }
+          },
+          "prompt": {"type": "string", "maxLength": 100000},
+          "negative_prompt": {"type": "string", "maxLength": 100000},
+          "seed": {"type": "integer"},
+          "settings": {"type": "object"},
+          "workflow": {"$ref": "#/$defs/path"},
+          "note": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "version"],
+        "properties": {
+          "name": {"$ref": "#/$defs/line"},
+          "version": {"$ref": "#/$defs/line"},
+          "url": {"$ref": "#/$defs/url"},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "nodes": {"type": "array", "items": {"$ref": "#/$defs/line"}}
+        }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool", "values"],
+        "properties": {
+          "tool": {"type": "string"},
+          "title": {"$ref": "#/$defs/line"},
+          "values": {"type": "object"}
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "title"],
+        "properties": {
+          "file": {"$ref": "#/$defs/path"},
+          "title": {"$ref": "#/$defs/line"},
+          "tool": {"type": "string"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "body-id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 50},
+    "line": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "^[^\\r\\n]*$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 5000},
+    "url": {"type": "string", "pattern": "^https?://", "maxLength": 2000},
+    "path": {"type": "string", "maxLength": 200, "pattern": "^(?!\\.{1,2}(/|$))[^/\\\\:\\x00-\\x1f]+(/(?!\\.{1,2}(/|$))[^/\\\\:\\x00-\\x1f]+)*$"}
+  }
+}

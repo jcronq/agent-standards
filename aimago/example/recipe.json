@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "id": "idea-1",
+      "makes": ["recipe/idea-1.png"],
+      "approved": true,
+      "model": {"name": "Example Image Model", "version": "0.0"},
+      "prompt": "a small friendly robot with a round head, one antenna, orange arms, flat colours, front view",
+      "negative_prompt": "text, letters, people, photo",
+      "seed": 7,
+      "settings": {"steps": 20, "cfg": 4.0, "sampler": "euler", "width": 256, "height": 256},
+      "workflow": "recipe/idea-1.json",
+      "note": "Only to show how it is written down. There is no such model, make_example.py drew the picture."
+    },
+    {
+      "id": "idea-2",
+      "makes": ["recipe/idea-2.png"],
+      "approved": false,
+      "model": {"name": "Example Image Model", "version": "0.0"},
+      "prompt": "a small friendly robot with a square head, two antennas, blue arms, flat colours, front view",
+      "negative_prompt": "text, letters, people, photo",
+      "seed": 8,
+      "settings": {"steps": 20, "cfg": 4.0, "sampler": "euler", "width": 256, "height": 256},
+      "workflow": "recipe/idea-2.json",
+      "note": "Too stern. One antenna is enough."
+    },
+    {
+      "id": "bodies",
+      "makes": ["bodies/nub.vrm", "bodies/nub.glb", "sprites/body.png", "sprites/eyes.png", "sprites/mouth.png"],
+      "from": ["recipe/idea-1.png"],
+      "approved": true,
+      "tool": "make-example"
+    },
+    {
+      "id": "pictures",
+      "makes": ["references/front.png", "references/left.png", "references/back.png", "references/face.png", "preview/nub.png"],
+      "from": ["bodies/nub.glb"],
+      "approved": true,
+      "tool": "blender",
+      "settings": {"engine": "Cycles", "samples": 32, "camera": "orthographic"}
+    }
+  ],
+  "tools": {
+    "make-example": {"name": "tools/make_example.py", "version": "0.1", "url": "https://github.com/jcronq/agent-standards"},
+    "blender": {"name": "Blender", "version": "5.3.1", "url": "https://www.blender.org"},
+    "comfyui": {
+      "name": "ComfyUI",
+      "version": "0.0",
+      "url": "https://github.com/comfyanonymous/ComfyUI",
+      "nodes": ["CheckpointLoaderSimple", "CLIPTextEncode", "EmptyLatentImage", "KSampler", "VAEDecode", "SaveImage"]
+    }
+  },
+  "parameters": [
+    {
+      "tool": "make-example",
+      "title": "Where the joints are, in metres",
+      "values": {"hips": [0, 0.36, 0], "head": [0, 0.7, 0], "leftUpperArm": [0.13, 0.59, 0], "leftLowerArm": [0.24, 0.59, 0]}
+    }
+  ]
+}

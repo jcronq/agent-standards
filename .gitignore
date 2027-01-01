@@ -1,2 +1,4 @@
 __pycache__/
 *.aivox
+!aimago/example/voice/sample.aivox
+*.aimago

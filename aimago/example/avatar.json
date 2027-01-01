@@ -1,0 +1,111 @@
+{
+  "aimago": "0.1",
+  "id": "org.example.nub",
+  "name": "Nub",
+  "version": "1.0.0",
+  "license": "MIT AND Apache-2.0",
+  "use": "commercial",
+  "depicts": "nobody",
+  "description": "A small robot to try the format with.",
+  "authors": ["agent-standards"],
+  "tags": ["robot", "small", "friendly"],
+  "preview": {"image": "preview/nub.png"},
+  "look": {
+    "description": "A small, friendly robot. Head like an egg lying on its side, wider than the body. Two upright oval eyes, a thin mouth, no nose, no ears. One short orange antenna with a turquoise ball. Orange neck, arms and legs, all plain tubes. Off-white hands and feet without fingers or toes. On the chest a dark square with a turquoise heart.",
+    "height": 1.1,
+    "palette": [
+      {"name": "shell", "color": "#e8e4d8"},
+      {"name": "neck, arms, legs", "color": "#e0703a"},
+      {"name": "eyes, mouth", "color": "#22262e"},
+      {"name": "antenna ball, heart", "color": "#5fd4c4"}
+    ],
+    "references": [
+      {"file": "references/front.png", "view": "front", "part": "whole", "pose": "t-pose", "source": "pictures"},
+      {"file": "references/left.png", "view": "left", "part": "whole", "pose": "t-pose", "source": "pictures"},
+      {"file": "references/back.png", "view": "back", "part": "whole", "pose": "t-pose", "source": "pictures"},
+      {"file": "references/face.png", "view": "front", "part": "face", "expression": "neutral", "source": "pictures"}
+    ]
+  },
+  "bodies": [
+    {
+      "id": "vrm",
+      "title": "3D, as a VRM",
+      "kind": "3d",
+      "format": "vrm",
+      "file": "bodies/nub.vrm",
+      "source": "body",
+      "movements": {
+        "idle": [{"file": "bodies/idle.vrma", "loop": true}],
+        "wave": [{"file": "bodies/wave.vrma"}]
+      }
+    },
+    {
+      "id": "glb",
+      "title": "3D, as a plain GLB",
+      "kind": "3d",
+      "format": "glb",
+      "file": "bodies/nub.glb",
+      "source": "body",
+      "skeleton": {
+        "hips": "Hips", "spine": "Spine", "chest": "Chest", "neck": "Neck", "head": "Head",
+        "leftUpperArm": "LeftUpperArm", "leftLowerArm": "LeftLowerArm", "leftHand": "LeftHand",
+        "rightUpperArm": "RightUpperArm", "rightLowerArm": "RightLowerArm", "rightHand": "RightHand",
+        "leftUpperLeg": "LeftUpperLeg", "leftLowerLeg": "LeftLowerLeg", "leftFoot": "LeftFoot",
+        "rightUpperLeg": "RightUpperLeg", "rightLowerLeg": "RightLowerLeg", "rightFoot": "RightFoot"
+      },
+      "expressions": {
+        "happy": {"morphs": {"Happy": 1}},
+        "surprised": {"morphs": {"Surprised": 1}},
+        "sad": {"morphs": {"Sad": 1}}
+      },
+      "mouth": {"aa": {"morphs": {"MouthOpen": 1}}},
+      "eyes": {"blink": {"morphs": {"Blink": 1}}},
+      "movements": {
+        "idle": [{"clip": "Idle", "loop": true}],
+        "wave": [{"clip": "Wave"}]
+      }
+    },
+    {
+      "id": "pixel",
+      "title": "Pixel art",
+      "kind": "sprites",
+      "source": "body",
+      "cell": [48, 56],
+      "pivot": [24, 54],
+      "pixels_per_meter": 50,
+      "smooth": false,
+      "layers": [
+        {"name": "body", "file": "sprites/body.png"},
+        {"name": "eyes", "file": "sprites/eyes.png"},
+        {"name": "mouth", "file": "sprites/mouth.png"}
+      ],
+      "expressions": {
+        "neutral": {"eyes": 0, "mouth": 0},
+        "happy": {"eyes": 2, "mouth": 1},
+        "surprised": {"eyes": 3, "mouth": 2},
+        "sad": {"mouth": 5}
+      },
+      "mouth": {"aa": {"mouth": 3}, "ee": {"mouth": 4}, "ou": {"mouth": 2}},
+      "eyes": {
+        "blink": {"eyes": 1}, "lookLeft": {"eyes": 4}, "lookRight": {"eyes": 5},
+        "lookUp": {"eyes": 6}, "lookDown": {"eyes": 7}
+      },
+      "movements": {
+        "idle": [{"frames": [0, 1], "ms": [700, 500], "shift": [[0, 0], [0, 1]], "loop": true}],
+        "listening": [{"frames": [2], "shift": [[3, 1]], "loop": true}],
+        "thinking": [{"frames": [3, 4], "ms": [600], "shift": [[-1, 0], [1, 0]], "loop": true}],
+        "wave": [{"frames": [5, 6, 5, 6, 5], "ms": [180]}],
+        "walk": [
+          {"direction": "right", "frames": [7, 8], "ms": [220], "face": false, "loop": true},
+          {"direction": "left", "frames": [9, 10], "ms": [220], "face": false, "loop": true}
+        ]
+      }
+    }
+  ],
+  "voice": {"file": "voice/sample.aivox", "source": "voice"},
+  "sources": {
+    "body": {"title": "Built and drawn by tools/make_example.py", "license": "MIT", "use": "commercial"},
+    "pictures": {"title": "Made from the body with Blender", "license": "MIT", "use": "commercial", "made_from": ["body"]},
+    "voice": {"title": "The sample voice of aivox", "license": "Apache-2.0 AND MIT", "use": "commercial"}
+  }
+}

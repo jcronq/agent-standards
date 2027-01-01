@@ -113,10 +113,10 @@ def path_ok(name: str) -> bool:
 
 
 def _limit(name: str) -> int:
-    return MAX_JSON if name in ("voice.json", "mimetype") else MAX_ALL
+    return MAX_JSON if name in ("voice.json", "avatar.json", "recipe.json", "mimetype") else MAX_ALL
 
 
-def read_zip(path: Path) -> dict[str, bytes]:
+def read_zip(path: Path, mimetype: bytes = MIMETYPE) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
     left = MAX_ALL
     try:
@@ -148,12 +148,12 @@ def read_zip(path: Path) -> dict[str, bytes]:
                 files[name] = data
     except (OSError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError, EOFError, ValueError) as e:
         raise Invalid(f"not a readable zip archive: {e}") from e
-    if files["mimetype"] != MIMETYPE:
-        raise Invalid(f"mimetype must be exactly {MIMETYPE.decode()}")
+    if files["mimetype"] != mimetype:
+        raise Invalid(f"mimetype must be exactly {mimetype.decode()}")
     return files
 
 
-def read_folder(path: Path) -> dict[str, bytes]:
+def read_folder(path: Path, mimetype: bytes = MIMETYPE) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
     left = MAX_ALL
     for p in sorted(path.rglob("*")):
@@ -169,8 +169,8 @@ def read_folder(path: Path) -> dict[str, bytes]:
             raise Invalid(f"too big, or too many files: {name}")
         left -= size
         files[name] = p.read_bytes()
-    if files.get("mimetype", MIMETYPE) != MIMETYPE:
-        raise Invalid(f"mimetype must be exactly {MIMETYPE.decode()}")
+    if files.get("mimetype", mimetype) != mimetype:
+        raise Invalid(f"mimetype must be exactly {mimetype.decode()}")
     return files
 
 

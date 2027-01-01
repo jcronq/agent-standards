@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aimago: show a sprite body</title>
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+  body { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  canvas { display: block; width: 100%; height: 22rem; border-radius: 12px; background: #7895a8; }
+  fieldset { border: 0; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+  legend { font-weight: 600; margin-bottom: .3rem; }
+  button { font: inherit; padding: .25rem .8rem; border-radius: 99px; border: 1px solid #8888; background: none; color: inherit; cursor: pointer; }
+  button[aria-pressed=true] { background: #e0703a; border-color: #e0703a; color: #1b1009; }
+  #say { min-height: 1.5rem; }
+</style>
+<h1 id="name">aimago</h1>
+<p>Opens an avatar file and plays its sprite body. Everything stays in this page.</p>
+<p><label>Avatar file: <input type="file" id="file" accept=".aimago"></label></p>
+<canvas id="stage"></canvas>
+<p id="say" role="status"></p>
+<div id="controls"></div>
+<script type="module">
+const $ = id => document.getElementById(id);
+const MAX_ALL = 1 << 28, MAX_ENTRIES = 1000;
+
+// ---- the container: a ZIP archive, read without a library
+async function unzip(buffer) {
+  const v = new DataView(buffer), files = new Map();
+  let end = buffer.byteLength - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("not a ZIP archive");
+  const count = v.getUint16(end + 10, true);
+  if (count > MAX_ENTRIES) throw new Error("too many entries");
+  let at = v.getUint32(end + 16, true), left = MAX_ALL;
+  for (let i = 0; i < count; i++) {
+    const method = v.getUint16(at + 10, true), size = v.getUint32(at + 20, true);
+    const n = v.getUint16(at + 28, true), skip = v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+    const local = v.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buffer, at + 46, n));
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    files.set(name, async () => {
+      const raw = new Blob([new Uint8Array(buffer, start, size)]);
+      if (method !== 0 && method !== 8) throw new Error("compression not allowed");
+      const stream = method ? raw.stream().pipeThrough(new DecompressionStream("deflate-raw")) : raw.stream();
+      const parts = [];
+      for (const reader = stream.getReader(); ;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if ((left -= value.length) < 0) throw new Error("too big");   // what is really there, not what it claims
+        parts.push(value);
+      }
+      return new Blob(parts);
+    });
+    at += 46 + n + skip;
+  }
+  return files;
+}
+
+// ---- what to do if a body can't do something (see "What a body doesn't have" in the standard)
+const MOVES = { speaking: "idle", listening: "idle", thinking: "idle", working: "thinking", waiting: "listening",
+                done: "idle", error: "idle", sleeping: "idle", run: "walk" };
+const MOUTH = { ih: "ee", ee: "aa", ou: "oh", oh: "aa" };
+function find(have, name, other) {
+  while (name && !(have && name in have)) name = other[name];
+  return name && have[name];
+}
+
+const state = { move: "idle", since: 0, face: "neutral", speaking: false, clip: 0 };
+let body, pictures, ground;
+
+async function open(buffer) {
+  const files = await unzip(buffer);
+  const text = async n => { if (!files.has(n)) throw new Error(n + " is missing"); return (await files.get(n)()).text(); };
+  if (await text("mimetype") !== "application/x-aimago+zip") throw new Error("not an aimago file");
+  const avatar = JSON.parse(await text("avatar.json"));
+  if (avatar.aimago !== "0.1") throw new Error("another version of aimago");
+  const found = (avatar.bodies ?? []).find(b => b.kind === "sprites");
+  if (!found) throw new Error("there is no sprite body in it");
+  const loaded = {};
+  for (const layer of found.layers) loaded[layer.name] = await createImageBitmap(await files.get(layer.file)());
+  body = found; pictures = loaded;
+  $("name").textContent = avatar.name;
+  const other = avatar.bodies.filter(b => b.kind === "3d").length;
+  say(other ? `There are also ${other} 3D bodies in this file. "aimago.py export" takes them out.` : "");
+  controls();
+}
+
+function controls() {
+  const row = (title, items) => {
+    const set = document.createElement("fieldset"), legend = document.createElement("legend");
+    legend.textContent = title; set.append(legend);
+    for (const [name, press, on] of items) {
+      const b = document.createElement("button");
+      b.textContent = name; b.setAttribute("aria-pressed", on());
+      b.onclick = () => { press(); for (const x of $("controls").querySelectorAll("button")) x.refresh(); };
+      b.refresh = () => b.setAttribute("aria-pressed", on());
+      set.append(b);
+    }
+    return set;
+  };
+  const moves = Object.entries(body.movements).flatMap(([name, clips]) => clips.map((c, i) => [c.direction ? `${name} ${c.direction}` : name, name, i]));
+  $("controls").replaceChildren(
+    row("Movement", moves.map(([label, name, i]) => [label, () => Object.assign(state, { move: name, clip: i, since: performance.now() }),
+                                                     () => state.move === name && state.clip === i])),
+    row("Expression", Object.keys(body.expressions ?? {}).map(n => [n, () => state.face = n, () => state.face === n])),
+    row("Voice", [["speaking", () => state.speaking = !state.speaking, () => state.speaking]]));
+}
+
+function draw(now) {
+  requestAnimationFrame(draw);
+  const canvas = $("stage"), g = canvas.getContext("2d"), ratio = devicePixelRatio;
+  const w = canvas.width = canvas.clientWidth * ratio, h = canvas.height = canvas.clientHeight * ratio;
+  if (!body) return;
+  const clips = find(body.movements, state.move, MOVES) ?? body.movements.idle;
+  let clip = clips[state.clip] ?? clips[0];
+  const ms = clip.frames.map((_, i) => (clip.ms ?? [100])[clip.ms?.length > 1 ? i : 0]);
+  const all = ms.reduce((a, b) => a + b);
+  let t = now - state.since, i = 0;
+  if (!clip.loop && t >= all) {                       // played once, back to idle
+    Object.assign(state, { move: "idle", clip: 0, since: now });
+    for (const x of $("controls").querySelectorAll("button")) x.refresh();
+    return paint(body.movements.idle[0], 0);
+  }
+  for (t %= all; t >= ms[i]; i++) t -= ms[i];
+  paint(clip, i);
+
+  function paint(clip, i) {
+    const [cw, ch] = body.cell, [px, py] = body.pivot;
+    const size = Math.max(1, Math.floor(Math.min(w / cw, h / (ch + 4))));
+    const x0 = Math.round(w / 2 - px * size), y0 = Math.round(h - 3 * size - py * size);
+    g.imageSmoothingEnabled = body.smooth !== false;
+    g.fillStyle = "#0002"; g.beginPath(); g.ellipse(w / 2, h - 2.5 * size, cw * size * .3, size * 1.6, 0, 0, 7); g.fill();
+    const face = { ...body.expressions?.neutral, ...body.expressions?.[state.face] };
+    if (now % 3400 < 130) Object.assign(face, body.eyes?.blink);
+    if (state.speaking) Object.assign(face, [find(body.mouth, "aa", MOUTH), find(body.mouth, "ee", MOUTH), {}, find(body.mouth, "ou", MOUTH)][Math.floor(now / 130) % 4]);
+    const [dx, dy] = clip.shift?.[i] ?? [0, 0];
+    body.layers.forEach((layer, n) => {
+      if (n && clip.face === false) return;
+      const cell = n ? face[layer.name] : face[layer.name] ?? clip.frames[i];
+      if (cell === undefined) return;
+      const columns = pictures[layer.name].width / cw;
+      g.drawImage(pictures[layer.name], cell % columns * cw, Math.floor(cell / columns) * ch, cw, ch,
+                  x0 + (n ? dx : 0) * size, y0 + (n ? dy : 0) * size, cw * size, ch * size);
+    });
+  }
+}
+
+const say = text => { $("say").textContent = text; };
+const attempt = async get => { try { await open(await get()); } catch (e) { say("Can't open it: " + e.message); } };
+$("file").onchange = e => e.target.files[0] && attempt(() => e.target.files[0].arrayBuffer());
+const asked = new URLSearchParams(location.search).get("file");
+if (asked && new URL(asked, location).origin === location.origin) attempt(async () => (await fetch(asked)).arrayBuffer());
+requestAnimationFrame(draw);
+</script>
+</html>
