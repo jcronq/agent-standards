@@ -1,8 +1,8 @@
-# aimago: an avatar in one file
+# aimigo: an avatar in one file
 
-**Version 0.1, draft.** File extension `.aimago`. The name is a working title.
+**Version 0.1, draft.** File extension `.aimigo`.
 
-An aimago file defines how an agent looks: what the character is, and bodies for it that
+An aimigo file defines how an agent looks: what the character is, and bodies for it that
 programs can show today, in 3D, as sprites, or both. Swap the file, and the agent looks
 different everywhere. It is the sibling of [aivox](../aivox/README.md), which does the same
 for the voice.
@@ -18,22 +18,22 @@ It has three layers:
 
 It brings no 3D format of its own. 3D is [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
 and [VRM 1.0](https://github.com/vrm-c/vrm-specification), so a body opens in the programs that
-know those. What aimago adds is everything around it: the look, several bodies of one
+know those. What aimigo adds is everything around it: the look, several bodies of one
 character, one set of names for what they can do, and where it all comes from.
 
 What it does not define: who the agent is, what it knows or remembers, what it says, or when
 it smiles.
 
 MUST, SHOULD and MAY are used as in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
-"Player" means any program that uses an aimago file.
+"Player" means any program that uses an aimigo file.
 
 ## 1. The container
 
-An aimago file is a ZIP archive:
+An aimigo file is a ZIP archive:
 
 ```
-nub.aimago
-├── mimetype          application/x-aimago+zip
+nub.aimigo
+├── mimetype          application/x-aimigo+zip
 ├── avatar.json       what the character is, and what is in the file
 ├── recipe.json       how it was made, if it comes along
 ├── preview/nub.png   a picture to choose by
@@ -45,9 +45,9 @@ nub.aimago
 ```
 
 - `mimetype` MUST be the first entry, stored without compression, and contain exactly
-  `application/x-aimago+zip`, with no line break.
+  `application/x-aimigo+zip`, with no line break.
 - `avatar.json` MUST be in the root, UTF-8, and valid against
-  [aimago.schema.json](aimago.schema.json). `recipe.json`, if it is there, MUST be in the root
+  [aimigo.schema.json](aimigo.schema.json). `recipe.json`, if it is there, MUST be in the root
   and valid against [recipe.schema.json](recipe.schema.json).
 - Every other file MUST be named in one of the two. A player ignores files that are not.
 - Folder names are a habit, not a rule. Paths use `/`, are relative to the root, and MUST
@@ -62,7 +62,7 @@ The whole of it: [example/avatar.json](example/avatar.json).
 
 | Field | | |
 |---|---|---|
-| `aimago` | required | version of this standard the file follows |
+| `aimigo` | required | version of this standard the file follows |
 | `id` | required | stays the same for all versions of a character; reversed domain name |
 | `name` | required | for people |
 | `version` | required | of this character, [semantic versioning](https://semver.org) |
@@ -262,13 +262,13 @@ Every reference, every body and a voice in the file name a `source`. `sources` m
 
 | | |
 |---|---|
-| `personal` | for yourself. Not to be passed on, so `aimago.py share` refuses it |
+| `personal` | for yourself. Not to be passed on, so `aimigo.py share` refuses it |
 | `non-commercial` | may be used and passed on, but not for money |
 | `commercial` | may be used and passed on, for money too |
 
 A part allows only what its source, all models and everything in `made_from` allow. So a body made
 after a picture from a model for research only is no more free than that picture. A file SHOULD NOT
-claim a freer `use` than its strictest part. `aimago.py check` warns if it does.
+claim a freer `use` than its strictest part. `aimigo.py check` warns if it does.
 
 Some licences say a lot about the model and little about its pictures. `use` is what the maker of
 the file understood. If in doubt, take the stricter one. It is a statement, not legal advice.
@@ -316,7 +316,7 @@ to a likeness is not consent to a voice: an aivox file has its own.
 Tools are named, not included. A player MUST NOT run or open anything the recipe names. A workflow
 is opened only if the user explicitly asks: it can name files on the computer and load nodes that
 run code. Before that, a program SHOULD say which nodes it needs, which of them no tool brings, and
-which ones may run code. `aimago.py check` does.
+which ones may run code. `aimigo.py check` does.
 
 For programs that know [RO-Crate](https://www.researchobject.org/ro-crate/): a step is a `CreateAction`, `from` its
 `object`, `makes` its `result`, model and tool its `instrument`.
@@ -324,7 +324,7 @@ For programs that know [RO-Crate](https://www.researchobject.org/ro-crate/): a s
 **Without the recipe.** To give a file away, remove `recipe.json` and every file that only the recipe
 names. That isn't enough: image programs write prompts, workflows and paths into the pictures. So
 everything in a picture that isn't needed to show it MUST go as well, also in pictures inside a GLB,
-and so MUST `extras` in the GLB, apart from the names of the morph targets. `aimago.py share` does all
+and so MUST `extras` in the GLB, apart from the names of the morph targets. `aimigo.py share` does all
 of this and says what it took out. It also removes signed Content Credentials (C2PA), because they can
 hold a prompt; `sources` still says where the picture comes from.
 
@@ -340,7 +340,7 @@ An avatar file may come from a stranger. A player:
   200 MB for a 3D body, 1 GB in all.
 - MUST NOT fetch anything from the addresses in it without asking.
 
-Keys and passwords MUST NOT be in it. `aimago.py check` refuses what looks like one.
+Keys and passwords MUST NOT be in it. `aimigo.py check` refuses what looks like one.
 
 ## 11. Versions
 
@@ -350,11 +350,11 @@ and a player reads every file with the major version it knows.
 ## The tool
 
 ```bash
-python3 tools/aimago.py check nub.aimago              # or the folder. Says what the bodies can do
-python3 tools/aimago.py pack nub                      # makes nub.aimago, with the recipe
-python3 tools/aimago.py share nub.aimago gift.aimago  # without the recipe
-python3 tools/aimago.py unpack nub.aimago nub
-python3 tools/aimago.py export nub.aimago bodies      # the bodies as plain files
+python3 tools/aimigo.py check nub.aimigo              # or the folder. Says what the bodies can do
+python3 tools/aimigo.py pack nub                      # makes nub.aimigo, with the recipe
+python3 tools/aimigo.py share nub.aimigo gift.aimigo  # without the recipe
+python3 tools/aimigo.py unpack nub.aimigo nub
+python3 tools/aimigo.py export nub.aimigo bodies      # the bodies as plain files
 ```
 
 It needs Python 3.10 and nothing else.
@@ -379,7 +379,7 @@ are stand-ins: no image model was used. [show.html](show.html) is a plain web pa
 - Background, props and things in the hand.
 - Signing a file, so that one can tell who made it, also without the recipe.
 - Catalogs, as for aivox.
-- A bigger file with everything that makes an agent: name, manner, an aimago and an aivox.
+- A bigger file with everything that makes an agent: name, manner, an aimigo and an aivox.
 
 ## Changes
 

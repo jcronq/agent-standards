@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Check, make and take apart aimago avatar files (aimago/README.md). Standard library only.
+"""Check, make and take apart aimigo avatar files (aimigo/README.md). Standard library only.
 
-    python tools/aimago.py check <file.aimago or folder>     is it valid, and what can the bodies do?
-    python tools/aimago.py pack <folder>                     make an avatar file, with its recipe
-    python tools/aimago.py share <file or folder> <out>      the same without the recipe, to give away
-    python tools/aimago.py unpack <file.aimago> <folder>     to work on it
-    python tools/aimago.py export <file or folder> <folder>  only the bodies, for Blender, a game, a web page
+    python tools/aimigo.py check <file.aimigo or folder>     is it valid, and what can the bodies do?
+    python tools/aimigo.py pack <folder>                     make an avatar file, with its recipe
+    python tools/aimigo.py share <file or folder> <out>      the same without the recipe, to give away
+    python tools/aimigo.py unpack <file.aimigo> <folder>     to work on it
+    python tools/aimigo.py export <file or folder> <folder>  only the bodies, for Blender, a game, a web page
 """
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ from typing import Any, Iterator
 import aivox
 from aivox import Invalid
 
-MIMETYPE = b"application/x-aimago+zip"
-_TEXTS = Path(__file__).resolve().parents[1] / "aimago"
-SCHEMA = json.loads((_TEXTS / "aimago.schema.json").read_text("utf-8"))
+MIMETYPE = b"application/x-aimigo+zip"
+_TEXTS = Path(__file__).resolve().parents[1] / "aimigo"
+SCHEMA = json.loads((_TEXTS / "aimigo.schema.json").read_text("utf-8"))
 RECIPE = json.loads((_TEXTS / "recipe.schema.json").read_text("utf-8"))
 DEFS = {**SCHEMA["$defs"], **RECIPE["$defs"]}
 # aivox.problems looks definitions up by name. Those both standards have are the same (there is a test for it).
@@ -738,7 +738,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="is it valid?").add_argument("path", type=Path)
     p = sub.add_parser("pack", help="make an avatar file out of a folder, with its recipe")
     p.add_argument("path", type=Path)
-    p.add_argument("out", type=Path, nargs="?", help="default: the folder's name with .aimago")
+    p.add_argument("out", type=Path, nargs="?", help="default: the folder's name with .aimigo")
     for name, text in (("share", "the same without the recipe, to give away"), ("unpack", "to work on it"),
                        ("export", "only the bodies")):
         p = sub.add_parser(name, help=text)
@@ -760,7 +760,7 @@ def main(argv: list[str] | None = None) -> int:
             if not a.path.is_dir():
                 raise Invalid(f"{a.path} is not a folder")
             folder = a.path.resolve()
-            a.out = a.out or folder.with_name(folder.name + ".aimago")
+            a.out = a.out or folder.with_name(folder.name + ".aimigo")
             lines = ["note: " + x for x in pack(a.path, a.out).notes]
         elif a.do == "share":
             lines = share(a.path, a.out)

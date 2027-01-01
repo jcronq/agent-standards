@@ -17,12 +17,12 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import aimago  # noqa: E402
+import aimigo  # noqa: E402
 import aivox  # noqa: E402
 import make_example  # noqa: E402
 
-EXAMPLE = ROOT / "aimago/example"
-FILES, AVATAR, RECIPE = aimago.load(EXAMPLE)
+EXAMPLE = ROOT / "aimigo/example"
+FILES, AVATAR, RECIPE = aimigo.load(EXAMPLE)
 PROMPT = "a small friendly robot"
 
 
@@ -39,7 +39,7 @@ def empty_png(width: int, height: int) -> bytes:
             + png_chunk(b"IDAT", zlib.compress(bytes((1 + -(-width // 8)) * height))) + png_chunk(b"IEND", b""))
 
 
-class Aimago(unittest.TestCase):
+class Aimigo(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -54,11 +54,11 @@ class Aimago(unittest.TestCase):
         self.files.pop("recipe.json", None)
         if self.recipe is not None:
             self.files["recipe.json"] = json.dumps(self.recipe).encode()
-        aimago._save(self.files, folder)
+        aimigo._save(self.files, folder)
         return folder
 
-    def check(self) -> aimago.Report:
-        return aimago.check(self.folder())
+    def check(self) -> aimigo.Report:
+        return aimigo.check(self.folder())
 
     def wrong(self, text: str) -> None:
         r = self.check()
@@ -73,14 +73,14 @@ class Aimago(unittest.TestCase):
         return next(b for b in self.avatar["bodies"] if b["id"] == name)
 
     def change_glb(self, name: str, change: Any) -> None:
-        doc, binary = aimago.read_glb(self.files[name])
+        doc, binary = aimigo.read_glb(self.files[name])
         change(doc)
-        self.files[name] = aimago.write_glb(doc, binary)
+        self.files[name] = aimigo.write_glb(doc, binary)
 
     # ---- the example
 
     def test_example_is_valid_and_says_what_it_can(self) -> None:
-        r = aimago.check(EXAMPLE)
+        r = aimigo.check(EXAMPLE)
         self.assertEqual(r.wrong, [])
         self.assertEqual(len(r.bodies), 3)
         self.assertFalse([n for n in r.notes if "RIGHTS" in n or "DANGER" in n])
@@ -93,41 +93,41 @@ class Aimago(unittest.TestCase):
                 self.assertEqual(p.read_bytes(), FILES[name], name)
 
     def test_shared_definitions_are_the_same(self) -> None:
-        for a, b in ((aimago.SCHEMA, aivox.SCHEMA), (aimago.RECIPE, aimago.SCHEMA)):
+        for a, b in ((aimigo.SCHEMA, aivox.SCHEMA), (aimigo.RECIPE, aimigo.SCHEMA)):
             for name in a["$defs"].keys() & b["$defs"].keys():
                 self.assertEqual(a["$defs"][name], b["$defs"][name], name)
 
     def test_pack_unpack_gives_the_same(self) -> None:
-        a, b = self.dir / "a.aimago", self.dir / "b.aimago"
-        aimago.pack(EXAMPLE, a)
-        aimago.pack(EXAMPLE, b)
+        a, b = self.dir / "a.aimigo", self.dir / "b.aimigo"
+        aimigo.pack(EXAMPLE, a)
+        aimigo.pack(EXAMPLE, b)
         self.assertEqual(a.read_bytes(), b.read_bytes())
-        aimago.unpack(a, self.dir / "out")
-        back = aimago.read(self.dir / "out")
-        self.assertEqual(back.pop("mimetype"), aimago.MIMETYPE)
+        aimigo.unpack(a, self.dir / "out")
+        back = aimigo.read(self.dir / "out")
+        self.assertEqual(back.pop("mimetype"), aimigo.MIMETYPE)
         self.assertEqual(back, {k: v for k, v in FILES.items() if k != "mimetype"})
-        with self.assertRaises(aimago.Invalid):
-            aimago.unpack(a, self.dir / "out")  # not over what is there
+        with self.assertRaises(aimigo.Invalid):
+            aimigo.unpack(a, self.dir / "out")  # not over what is there
 
     def test_export(self) -> None:
-        aimago.export(EXAMPLE, self.dir / "all")
+        aimigo.export(EXAMPLE, self.dir / "all")
         self.assertEqual((self.dir / "all/glb/bodies/nub.glb").read_bytes(), FILES["bodies/nub.glb"])
         self.assertTrue((self.dir / "all/vrm/bodies/wave.vrma").is_file())
-        aimago.export(EXAMPLE, self.dir / "one", "pixel")
+        aimigo.export(EXAMPLE, self.dir / "one", "pixel")
         self.assertEqual(sorted(p.name for p in (self.dir / "one/pixel").rglob("*.*")),
                          ["body.json", "body.png", "eyes.png", "mouth.png"])
-        with self.assertRaises(aimago.Invalid):
-            aimago.export(EXAMPLE, self.dir / "none", "nobody")
+        with self.assertRaises(aimigo.Invalid):
+            aimigo.export(EXAMPLE, self.dir / "none", "nobody")
 
     # ---- without the recipe
 
     def everything(self, path: Path) -> bytes:
         """All that is in the file, also what is packed a second time inside."""
         out = b""
-        for name, data in aimago.read(path).items():
+        for name, data in aimigo.read(path).items():
             out += name.encode() + data
             if data[:4] == b"\x89PNG":
-                out += b"".join(data[at + 8:end - 4] for _, at, end in aimago._png(data))
+                out += b"".join(data[at + 8:end - 4] for _, at, end in aimigo._png(data))
         return out
 
     def test_share_leaves_nothing_of_the_recipe(self) -> None:
@@ -137,53 +137,53 @@ class Aimago(unittest.TestCase):
         front = with_chunk(front, b"zTXt", b"workflow\0\0" + zlib.compress(words))
         front = with_chunk(front, b"caBX", words) + words
         self.files["references/front.png"] = front
-        doc, binary = aimago.read_glb(self.files["bodies/nub.glb"])
+        doc, binary = aimigo.read_glb(self.files["bodies/nub.glb"])
         badge = with_chunk(make_example.badge_picture(), b"iTXt", b"prompt\0\0\0\0\0" + words)
         binary += bytes(-len(binary) % 4)
         doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(badge)})
         doc["images"][0]["bufferView"] = len(doc["bufferViews"]) - 1
         doc["nodes"][0]["extras"] = {"prompt": words.decode()}
         doc["buffers"][0]["byteLength"] = len(binary + badge)
-        self.files["bodies/nub.glb"] = aimago.write_glb(doc, binary + badge)
+        self.files["bodies/nub.glb"] = aimigo.write_glb(doc, binary + badge)
         folder = self.folder()
-        full, shared = self.dir / "full.aimago", self.dir / "shared.aimago"
-        aimago.pack(folder, full)
+        full, shared = self.dir / "full.aimigo", self.dir / "shared.aimigo"
+        aimigo.pack(folder, full)
         self.assertIn(PROMPT.encode(), self.everything(full))
-        gone = aimago.share(full, shared)
+        gone = aimigo.share(full, shared)
 
-        r = aimago.check(shared)
+        r = aimigo.check(shared)
         self.assertEqual((r.wrong, r.notes), ([], []))
         data = self.everything(shared)
         for text in (PROMPT, "somebody", "KSampler", "Example Image Model", "Too stern", "recipe", "leftLowerArm\": [",
                      "text, letters, people"):
             self.assertNotIn(text.encode(), data, text)
-        self.assertEqual({n for n in aimago.read(shared) if "recipe" in n or "idea" in n}, set())
+        self.assertEqual({n for n in aimigo.read(shared) if "recipe" in n or "idea" in n}, set())
         for what in ("recipe.json", "'prompt'", "'workflow'", "caBX", "data after the end", "picture 'badge'", "extras"):
             self.assertTrue(any(what in x for x in gone), (what, gone))
         # the pictures and the body still are what they were
-        files = aimago.read(shared)
+        files = aimigo.read(shared)
         self.assertEqual(files["references/front.png"], FILES["references/front.png"])
-        self.assertEqual(aimago.morphs_of(aimago.read_glb(files["bodies/nub.glb"])[0]),
+        self.assertEqual(aimigo.morphs_of(aimigo.read_glb(files["bodies/nub.glb"])[0]),
                          {"Happy", "Surprised", "Sad", "Blink", "MouthOpen"})
 
     def test_share_stops_if_a_prompt_is_somewhere_else(self) -> None:
         assert self.recipe
         self.avatar["description"] = "Made with: " + self.recipe["steps"][0]["prompt"]
-        with self.assertRaisesRegex(aimago.Invalid, "still in it"):
-            aimago.share(self.folder(), self.dir / "x.aimago")
-        self.assertFalse((self.dir / "x.aimago").exists())
+        with self.assertRaisesRegex(aimigo.Invalid, "still in it"):
+            aimigo.share(self.folder(), self.dir / "x.aimigo")
+        self.assertFalse((self.dir / "x.aimigo").exists())
 
     def test_share_takes_strange_parts_out_of_a_glb(self) -> None:
         data = FILES["bodies/nub.glb"]
         more = data + struct.pack("<I4s", 8, b"NOTE") + b"secret  "
         more = more[:8] + struct.pack("<I", len(more)) + more[12:]
-        clean, gone = aimago.clean_glb(more)
+        clean, gone = aimigo.clean_glb(more)
         self.assertEqual((clean, len(gone)), (data, 1))
 
     def test_personal_is_not_shared(self) -> None:
         self.avatar["use"] = "personal"
-        with self.assertRaisesRegex(aimago.Invalid, "personal use"):
-            aimago.share(self.folder(), self.dir / "x.aimago")
+        with self.assertRaisesRegex(aimigo.Invalid, "personal use"):
+            aimigo.share(self.folder(), self.dir / "x.aimigo")
 
     def test_jpeg_and_webp_are_cleaned(self) -> None:
         def part(marker: int, data: bytes) -> bytes:
@@ -191,25 +191,25 @@ class Aimago(unittest.TestCase):
         size = part(0xC0, b"\x08" + struct.pack(">HH", 20, 30) + b"\x01\x01\x11\0")
         scan = part(0xDA, b"\x01\x01\0\0\x3f\0") + b"picture\xff\0more"
         jpeg = b"\xff\xd8" + part(0xE0, b"JFIF\0") + part(0xE1, b"Exif\0\0secret") + part(0xFE, b"secret") + size + scan + b"\xff\xd9"
-        clean, gone = aimago.clean_picture(jpeg + b"secret")
-        self.assertEqual(aimago.picture_size(clean), ("jpg", 30, 20))
+        clean, gone = aimigo.clean_picture(jpeg + b"secret")
+        self.assertEqual(aimigo.picture_size(clean), ("jpg", 30, 20))
         self.assertEqual(gone, ["APP1", "comment", "data after the end"])
         self.assertNotIn(b"secret", clean)
         self.assertIn(b"picture\xff\0more\xff\xd9", clean)
         # a second picture behind the first, and a comment between two passes of a progressive one
-        clean, gone = aimago.clean_picture(b"\xff\xd8" + size + scan + part(0xFE, b"secret") + scan + b"\xff\xd9" + jpeg)
+        clean, gone = aimigo.clean_picture(b"\xff\xd8" + size + scan + part(0xFE, b"secret") + scan + b"\xff\xd9" + jpeg)
         self.assertEqual(clean, b"\xff\xd8" + size + scan + scan + b"\xff\xd9")
         self.assertEqual(gone, ["comment", "data after the end"])
-        with self.assertRaises(aimago.Invalid):
-            aimago.clean_picture(jpeg[:-2])
+        with self.assertRaises(aimigo.Invalid):
+            aimigo.clean_picture(jpeg[:-2])
 
         def riff(*parts: tuple[bytes, bytes]) -> bytes:
             body = b"WEBP" + b"".join(n + struct.pack("<I", len(d)) + d + bytes(len(d) % 2) for n, d in parts)
             return b"RIFF" + struct.pack("<I", len(body)) + body
         webp = riff((b"VP8X", bytes((0x1C, 0, 0, 0, 29, 0, 0, 19, 0, 0))), (b"VP8L", b"picture"), (b"EXIF", b"secret"),
                     (b"XMP ", b"secret2"))
-        clean, gone = aimago.clean_picture(webp)
-        self.assertEqual(aimago.picture_size(clean), ("webp", 30, 20))
+        clean, gone = aimigo.clean_picture(webp)
+        self.assertEqual(aimigo.picture_size(clean), ("webp", 30, 20))
         self.assertEqual(gone, ["EXIF", "XMP"])
         self.assertEqual(clean, riff((b"VP8X", bytes((0x10, 0, 0, 0, 29, 0, 0, 19, 0, 0))), (b"VP8L", b"picture")))
 
@@ -222,13 +222,13 @@ class Aimago(unittest.TestCase):
                         "use": "non-commercial"}]}
         self.avatar["sources"]["body"]["made_from"] = ["concept"]
         folder = self.folder()
-        r = aimago.check(folder)
+        r = aimigo.check(folder)
         rights = [n for n in r.notes if "RIGHTS" in n]
         self.assertEqual(r.wrong, [])
         self.assertEqual(len(rights), 7, rights)  # four pictures and three bodies, but not the voice
         self.assertIn("non-commercial use only, because of the model Some Image Model 2.1 (Some Research License)", rights[0])
-        aimago.share(folder, self.dir / "shared.aimago")  # without the recipe, the limit is still there
-        self.assertEqual([n for n in aimago.check(self.dir / "shared.aimago").notes if "RIGHTS" in n], rights)
+        aimigo.share(folder, self.dir / "shared.aimigo")  # without the recipe, the limit is still there
+        self.assertEqual([n for n in aimigo.check(self.dir / "shared.aimigo").notes if "RIGHTS" in n], rights)
         self.avatar["use"] = "non-commercial"
         self.assertFalse([n for n in self.check().notes if "RIGHTS" in n])
         self.avatar["sources"]["concept"]["made_from"] = ["body"]  # a circle doesn't hang it
@@ -279,7 +279,7 @@ class Aimago(unittest.TestCase):
         self.assertFalse(any("somebody" in n.replace("somebody's computer", "") for n in r.notes))
         screen = {"nodes": [{"type": "KSampler"}, {"type": "abc"}],
                   "definitions": {"subgraphs": [{"id": "abc", "nodes": [{"type": "SaveImage"}]}]}}
-        self.assertEqual(aimago.nodes_of(screen), {"KSampler", "SaveImage"})
+        self.assertEqual(aimigo.nodes_of(screen), {"KSampler", "SaveImage"})
 
     def test_keys_are_refused_and_not_shown(self) -> None:
         assert self.recipe
@@ -332,8 +332,8 @@ class Aimago(unittest.TestCase):
 
     def test_broken_glb(self) -> None:
         good = FILES["bodies/nub.glb"]
-        for data in (b"", good[:-4], b"glTF" + bytes(20), aimago.write_glb({"nodes": 3}, b""),
-                     aimago.write_glb({"meshes": [{"extras": {"targetNames": 3}}]}, b"")):
+        for data in (b"", good[:-4], b"glTF" + bytes(20), aimigo.write_glb({"nodes": 3}, b""),
+                     aimigo.write_glb({"meshes": [{"extras": {"targetNames": 3}}]}, b"")):
             self.files["bodies/nub.glb"] = data
             self.assertTrue(self.check().wrong)
 
@@ -389,15 +389,15 @@ class Aimago(unittest.TestCase):
     # ---- the container
 
     def test_bad_archives(self) -> None:
-        def archive(*entries: tuple[str, bytes], mimetype: bytes = aimago.MIMETYPE, link: bool = False) -> aimago.Report:
-            path = self.dir / "bad.aimago"
+        def archive(*entries: tuple[str, bytes], mimetype: bytes = aimigo.MIMETYPE, link: bool = False) -> aimigo.Report:
+            path = self.dir / "bad.aimigo"
             with zipfile.ZipFile(path, "w") as z:
                 z.writestr("mimetype", mimetype)
                 for name, data in entries:
                     e = zipfile.ZipInfo(name)
                     e.external_attr = (stat.S_IFLNK if link else 0o644) << 16
                     z.writestr(e, data)
-            return aimago.check(path)
+            return aimigo.check(path)
         for name in ("../x", "/x", "a/../x", "a:b"):
             self.assertIn("path not allowed", archive((name, b"")).wrong[0])
         self.assertIn("mimetype", archive(mimetype=aivox.MIMETYPE).wrong[0])
@@ -413,21 +413,21 @@ class Aimago(unittest.TestCase):
         for text in (b"[]", b"3", b"{", b'{"bodies": 3}', b'{"bodies": [3, {"kind": "4d"}]}'):
             files = {"avatar.json": text}
             folder = self.dir / f"n{len(list(self.dir.iterdir()))}"
-            aimago._save(files, folder)
-            self.assertTrue(aimago.check(folder).wrong, text)
+            aimigo._save(files, folder)
+            self.assertTrue(aimigo.check(folder).wrong, text)
 
     def test_command_line(self) -> None:
         def run(*args: Any) -> tuple[int, str]:
             out = io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-                code = aimago.main([str(a) for a in args])
+                code = aimigo.main([str(a) for a in args])
             return code, out.getvalue()
-        full = self.dir / "x.aimago"
+        full = self.dir / "x.aimigo"
         self.assertEqual(run("pack", EXAMPLE, full)[0], 0)
-        self.assertEqual(run("share", full, self.dir / "y.aimago")[0], 0)
+        self.assertEqual(run("share", full, self.dir / "y.aimigo")[0], 0)
         self.assertEqual(run("unpack", full, self.dir / "u")[0], 0)
         self.assertEqual(run("export", full, self.dir / "e", "--body", "glb")[0], 0)
-        code, text = run("check", self.dir / "y.aimago")
+        code, text = run("check", self.dir / "y.aimigo")
         self.assertEqual(code, 0)
         self.assertTrue(text.endswith("valid\n"))
         self.assertEqual(run("check", self.dir / "nothing")[0], 1)

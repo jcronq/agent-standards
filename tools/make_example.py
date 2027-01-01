@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Draws and builds Nub, the small robot in aimago/example. Standard library only, always the same result.
+"""Draws and builds Nub, the small robot in aimigo/example. Standard library only, always the same result.
 
-    python tools/make_example.py [folder]      default: aimago/example
+    python tools/make_example.py [folder]      default: aimigo/example
 
 The pictures in references/ were made from the finished body with Blender, see recipe.json there. They are
 not made here, and neither is avatar.json.
@@ -19,7 +19,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
-import aimago
+import aimigo
 import aivox
 
 Vec = tuple[float, float, float]
@@ -231,7 +231,7 @@ class Gltf:
 
     def file(self) -> bytes:
         self.doc["buffers"] = [{"byteLength": len(self.bin) + -len(self.bin) % 4}]
-        return aimago.write_glb(self.doc, bytes(self.bin))
+        return aimigo.write_glb(self.doc, bytes(self.bin))
 
 
 def linear(color: str) -> list[float]:
@@ -477,8 +477,8 @@ def main(folder: Path) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
     (folder / "voice").mkdir(exist_ok=True)
-    aivox.pack(aimago._TEXTS.parent / "aivox/example", folder / "voice/sample.aivox")
+    aivox.pack(aimigo._TEXTS.parent / "aivox/example", folder / "voice/sample.aivox")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else aimago._TEXTS / "example")
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else aimigo._TEXTS / "example")

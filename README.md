@@ -6,7 +6,7 @@ the way it does, in files that can be opened, changed and passed on.
 | Standard | What it is | Status |
 |---|---|---|
 | [aivox](aivox/README.md) | A voice in one file, the way a font is a typeface in one file, and [catalogs](aivox/catalog.md) to find voices | Draft 0.4 |
-| [aimago](aimago/README.md) | An avatar in one file: what a character looks like, and bodies for it in 3D and as sprites | Draft 0.1 |
+| [aimigo](aimigo/README.md) | An avatar in one file: what a character looks like, and bodies for it in 3D and as sprites | Draft 0.1 |
 
 ## Principles
 

@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "aimago avatar.json 0.1",
+  "title": "aimigo avatar.json 0.1",
   "type": "object",
-  "required": ["aimago", "id", "name", "version", "license", "use", "depicts", "look", "sources"],
+  "required": ["aimigo", "id", "name", "version", "license", "use", "depicts", "look", "sources"],
   "properties": {
-    "aimago": {"const": "0.1"},
+    "aimigo": {"const": "0.1"},
     "id": {"$ref": "#/$defs/id"},
     "name": {"$ref": "#/$defs/line"},
     "version": {"$ref": "#/$defs/version"},

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>aimago: show a sprite body</title>
+<title>aimigo: show a sprite body</title>
 <style>
   :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
   body { max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
@@ -13,9 +13,9 @@
   button[aria-pressed=true] { background: #e0703a; border-color: #e0703a; color: #1b1009; }
   #say { min-height: 1.5rem; }
 </style>
-<h1 id="name">aimago</h1>
+<h1 id="name">aimigo</h1>
 <p>Opens an avatar file and plays its sprite body. Everything stays in this page.</p>
-<p><label>Avatar file: <input type="file" id="file" accept=".aimago"></label></p>
+<p><label>Avatar file: <input type="file" id="file" accept=".aimigo"></label></p>
 <canvas id="stage"></canvas>
 <p id="say" role="status"></p>
 <div id="controls"></div>
@@ -71,9 +71,9 @@ let body, pictures, ground;
 async function open(buffer) {
   const files = await unzip(buffer);
   const text = async n => { if (!files.has(n)) throw new Error(n + " is missing"); return (await files.get(n)()).text(); };
-  if (await text("mimetype") !== "application/x-aimago+zip") throw new Error("not an aimago file");
+  if (await text("mimetype") !== "application/x-aimigo+zip") throw new Error("not an aimigo file");
   const avatar = JSON.parse(await text("avatar.json"));
-  if (avatar.aimago !== "0.1") throw new Error("another version of aimago");
+  if (avatar.aimigo !== "0.1") throw new Error("another version of aimigo");
   const found = (avatar.bodies ?? []).find(b => b.kind === "sprites");
   if (!found) throw new Error("there is no sprite body in it");
   const loaded = {};
@@ -81,7 +81,7 @@ async function open(buffer) {
   body = found; pictures = loaded;
   $("name").textContent = avatar.name;
   const other = avatar.bodies.filter(b => b.kind === "3d").length;
-  say(other ? `There are also ${other} 3D bodies in this file. "aimago.py export" takes them out.` : "");
+  say(other ? `There are also ${other} 3D bodies in this file. "aimigo.py export" takes them out.` : "");
   controls();
 }
 
